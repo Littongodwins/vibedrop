@@ -15,7 +15,7 @@ function chatScreen(){return withRequests(intro('Connections','A little space fo
 screens.messages=chatScreen;
 function updateLiveLabels(){document.querySelectorAll('.live-state').forEach(el=>{el.classList.toggle('is-live',liveReady);const label=el.querySelector('span');if(label)label.textContent=liveLabel()})}
 function updateChatAttachment(){const el=$('#chatAttachment');if(!el)return;el.hidden=!chatAttachment;el.innerHTML=chatAttachment?'<span>'+esc(chatAttachment.name)+' · '+Math.max(1,Math.ceil(chatAttachment.size/1024))+' KB</span><button type="button" data-action="chatRemoveFile" aria-label="Remove attachment">×</button>':''}
-function chatError(msg=''){const el=$('#chatError');if(el){el.hidden=!msg;el.textContent=msg}else if(msg)toast(msg)}
+function chatError(msg=''){if(msg)$('#messageForm')?.querySelector('.media-upload-status')?.remove();const el=$('#chatError');if(el){el.hidden=!msg;el.textContent=msg}else if(msg)toast(msg)}
 function keepChatDraft(){const input=$('#messageText'),pid=$('#messageForm')?.dataset.person;if(input&&pid)chatDrafts[pid]=input.value}
 function updateChatUI(forceBottom=false){if(route!=='messages')return;const list=$('#chatThreads'),pane=$('#chatPane');if(!list||!pane){render();return}let active=chatActive(),log=$('#messages'),old=log?.dataset.person;
  const threads=chatThreads();if(list.dataset.html!==threads){list.innerHTML=threads;list.dataset.html=threads}
@@ -23,17 +23,17 @@ function updateChatUI(forceBottom=false){if(route!=='messages')return;const list
  else{const html=chatEvents(active.id);if(log.dataset.html!==html){let near=log.scrollHeight-log.scrollTop-log.clientHeight<100;log.innerHTML=html;log.dataset.html=html;if(near||forceBottom)log.scrollTop=log.scrollHeight}}
  updateLiveLabels();syncRequestUI();
 }
-async function uploadChatFile(file,mid){const mime=file.type.split(';')[0],fmt=chatMimes[mime];if(!fmt||file.size>15728640||file.size===0)throw Error('Choose a supported photo, video or audio file under 15 MB.');const path=userId()+'/'+mid+'/attachment.'+fmt[1];await request('/storage/v1/object/chat-media/'+encodePath(path),{method:'POST',body:file,headers:{'Content-Type':mime,'x-upsert':'false'}});return {path,kind:fmt[0]}}
+async function uploadChatFile(file,mid){const fmt=mediaFormat(file,null,true);const path=userId()+'/'+mid+'/attachment.'+fmt.ext;await uploadMedia('chat-media',path,file,fmt,$('#messageForm'));return {path,kind:fmt.kind}}
 async function sendChat(form){const pid=form.dataset.person,body=$('#messageText')?.value.trim()||'',file=chatAttachment;if(!connected(pid))throw Error('Accept a connection first.');if(!body&&!file)return;chatError();const mid=id();let media=null;
  if(file)media=await uploadChatFile(file,mid);
  try{await mutate('messages',{id:mid,recipient:pid,body,media_path:media?.path||null,media_kind:media?.kind||null})}
  catch(err){if(media)try{await request('/storage/v1/object/chat-media',{method:'DELETE',body:{prefixes:[media.path]}})}catch{}throw err}
- chatDrafts[pid]='';if($('#messageForm')?.dataset.person===pid){$('#messageText').value='';chatAttachment=null;$('#chatFile').value='';updateChatAttachment()}
+ form.querySelector('.media-upload-status')?.remove();chatDrafts[pid]='';if($('#messageForm')?.dataset.person===pid){$('#messageText').value='';chatAttachment=null;$('#chatFile').value='';updateChatAttachment()}
  // Durable post succeeded. Refresh from the backend, and the live event will retry if sync fails.
  try{await cloudSync();updateChatUI(true)}catch{scheduleLive('messages');toast('Message sent. Syncing…')}
 }
 document.addEventListener('input',e=>{if(e.target.id==='messageText'){chatDrafts[$('#messageForm').dataset.person]=e.target.value;chatError()}},true);
-document.addEventListener('change',e=>{if(e.target.id==='chatFile'){const f=e.target.files?.[0];if(!f)return;if(!chatMimes[f.type.split(';')[0]]||f.size>15728640||!f.size){e.target.value='';chatAttachment=null;updateChatAttachment();chatError('Choose a supported photo, video or audio file under 15 MB.');return}chatAttachment=f;updateChatAttachment();chatError()}},true);
+document.addEventListener('change',e=>{if(e.target.id==='chatFile'){const f=e.target.files?.[0];if(!f)return;try{mediaFormat(f,null,true)}catch(err){e.target.value='';chatAttachment=null;updateChatAttachment();chatError(err.message);return}chatAttachment=f;updateChatAttachment();chatError()}},true);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-action]'),a=b?.dataset.action;if(!['chatThread','chatBack','chatAttach','chatRemoveFile','chatEmoji','chatEmojiPick','chatMedia'].includes(a))return;e.preventDefault();e.stopImmediatePropagation();if(cloudBusy)return;
  if(a==='chatThread'){keepChatDraft();if(selectedPerson!==b.dataset.id)chatAttachment=null;selectedPerson=b.dataset.id;chatOpen=true;render();updateChatAttachment();updateLiveLabels();return}
  if(a==='chatBack'){keepChatDraft();chatOpen=false;render();updateLiveLabels();return}
@@ -41,7 +41,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-action]'),
  if(a==='chatRemoveFile'){chatAttachment=null;$('#chatFile').value='';updateChatAttachment();return}
  if(a==='chatEmoji'){const panel=$('#chatEmojiPanel');panel.hidden=!panel.hidden;b.setAttribute('aria-expanded',String(!panel.hidden));return}
  if(a==='chatEmojiPick'){const input=$('#messageText');if(!input)return;input.setRangeText(b.dataset.emoji,input.selectionStart,input.selectionEnd,'end');chatDrafts[$('#messageForm').dataset.person]=input.value;input.focus();return}
- if(a==='chatMedia'){const message=Object.values(state.messages).flat().find(x=>x.id===b.dataset.id);if(!message?.mediaPath)return;cloudTask(b,async()=>{const result=await request('/storage/v1/object/sign/chat-media/'+encodePath(message.mediaPath),{method:'POST',body:{expiresIn:60}});const url=apiBase+'/storage/v1'+result.signedURL;openDialog('Shared attachment','<div class="chat-media-view">'+mediaElement(message.mediaKind,url,'Shared photo')+'</div>'+btn('Close','close','secondary'),'chatMedia')});return}
+ if(a==='chatMedia'){const message=Object.values(state.messages).flat().find(x=>x.id===b.dataset.id);if(!message?.mediaPath)return;cloudTask(b,async()=>{const result=await request('/storage/v1/object/sign/chat-media/'+encodePath(message.mediaPath),{method:'POST',body:{expiresIn:600}});const url=apiBase+'/storage/v1'+result.signedURL;openDialog('Shared attachment','<div class="chat-media-view">'+mediaElement(message.mediaKind,url,'Shared photo')+'</div>'+btn('Close','close','secondary'),'chatMedia')});return}
 },true);
 // One authenticated private WebSocket per signed-in client; no private content in events.
 function stopLive(){clearInterval(liveBeat);clearTimeout(liveRetry);clearTimeout(livePending);liveBeat=liveRetry=livePending=null;liveKinds.clear();liveReady=false;liveToken='';liveHeartbeatRef=null;const old=chatSocket;chatSocket=null;if(old)try{old.close()}catch{}updateLiveLabels()}
@@ -60,4 +60,5 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopLive();
 window.addEventListener('pagehide',stopLive);
 
 const baseRender=render;render=function(){baseRender();if(route==='messages'){updateChatAttachment();updateLiveLabels()}};
-startCloud();
+function finishSplash(){const splash=document.getElementById('startupSplash');if(!splash)return;splash.remove();}
+setTimeout(startCloud,matchMedia('(prefers-reduced-motion: reduce)').matches?0:650);
