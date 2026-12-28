@@ -34,7 +34,7 @@ async function cloudBoot(){
  cloudProfile=p[0];window.cloudUserId=userId();window.cloudDisplayName=safeName(cloudProfile.display_name);
  state=seed();state.moments=[];state.ringPosts=[];state.ringRelays=[];state.messages={};state.reactions={};state.experiences={};state.notes=[];state.settings.privateDefault=true;state.visibility='Only me';state.intensity=0;state.thought='';state.need='';
  try{let local=JSON.parse(localStorage.getItem(KEY+':'+userId()));if(local){state.notes=Array.isArray(local.notes)?local.notes:[];state.settings={...state.settings,...local.settings,privateDefault:true}}}catch{}
- await cloudSync();window.cloudReady=true;$('#dialog').removeEventListener('cancel',preventAuthClose);$('#dialog').querySelector('.dialog-header [data-action=close]').hidden=false;closeDialog();document.body.classList.remove('cloud-loading');document.querySelectorAll('.profile strong').forEach(el=>el.textContent=window.cloudDisplayName);document.querySelectorAll('.avatar.self').forEach(el=>el.textContent=window.cloudDisplayName[0].toUpperCase());route=pageNames[location.hash.slice(1)]?location.hash.slice(1):'home';render();
+ await cloudSync();window.cloudReady=true;$('#dialog').removeEventListener('cancel',preventAuthClose);$('#dialog').querySelector('.dialog-header [data-action=close]').hidden=false;closeDialog();document.body.classList.remove('cloud-loading');document.querySelectorAll('.profile strong').forEach(el=>el.textContent=window.cloudDisplayName);document.querySelectorAll('.avatar.self').forEach(el=>el.textContent=window.cloudDisplayName[0].toUpperCase());route=pageNames[location.hash.slice(1)]?location.hash.slice(1):'home';render();startLive();
  }catch(e){cloudAuth('signin',e.message)}
 }
 async function cloudSync(){
@@ -49,7 +49,7 @@ async function cloudSync(){
  state.ringRelays=rs.map(x=>({id:x.id,rootId:x.root_id,parentId:x.parent_id||x.root_id,holder:mapOwner(x.holder),at:x.created_at}));
  state.moments=state.ringPosts.slice().reverse();let last=state.ringPosts[0];Object.assign(state,{mood:last?.mood||'peaceful',intensity:last?.intensity||0,thought:last?.text||'',visibility:last?.visibility||'Only me',need:last?.need||'',resonance:Math.min(100,state.ringPosts.reduce((n,x)=>n+(cloudCounts[x.id]||0)*3,0))});
  state.blocked=bs.map(b=>b.blocked);state.reactions={};state.experiences={};for(let r of rx){let root=posts.find(p=>p.id===r.moment_id);if(root&&r.sender===userId()){state.reactions[root.owner]??={};if(root.id===recentPost(root.owner)?.id)state.reactions[root.owner][r.kind]=true;if(r.note){state.experiences[root.owner]??=[];state.experiences[root.owner].push({text:r.note,visibility:'Private experience'})}}}
- state.messages={};for(let x of chat.slice().reverse()){let pid=x.sender===userId()?x.recipient:x.sender;state.messages[pid]??=[];state.messages[pid].push({text:x.body,mine:x.sender===userId(),at:x.created_at})}
+ state.messages={};for(let x of chat.slice().reverse()){let pid=x.sender===userId()?x.recipient:x.sender;state.messages[pid]??=[];state.messages[pid].push({id:x.id,text:x.body,mine:x.sender===userId(),at:x.created_at,mediaPath:x.media_path,mediaKind:x.media_kind})}
  state.fusions=fs.map(x=>({id:x.id,person:x.sender===userId()?x.recipient:x.sender,text:x.body,at:x.created_at,accepted:x.accepted,incoming:x.recipient===userId()}));
 }
 async function refreshCloud(){await cloudSync();render()}
@@ -71,7 +71,7 @@ async function ensurePublicConsent(audience){
 const originalDrop=drop;drop=function(){originalDrop();updatePublicConsent()};
 const originalPostPrivacy=postPrivacy;postPrivacy=function(...args){originalPostPrivacy(...args);updatePublicConsent()};
 async function cloudTask(el,fn){if(cloudBusy)return;cloudBusy=true;if(el)el.disabled=true;try{await fn()}catch(e){const form=$('#dropForm')||$('#postPrivacyForm');if(form&&$('#dialog').open){let msg=form.querySelector('.cloud-form-error');if(!msg){msg=document.createElement('p');msg.className='support-banner cloud-form-error';msg.setAttribute('role','alert');form.append(msg)}msg.textContent=e.message||'Could not connect. Try again.';msg.scrollIntoView({block:'nearest'})}else toast(e.message||'Could not connect. Try again.')}finally{cloudBusy=false;if(el)el.disabled=false}}
-async function cloudLogout(){try{await request('/auth/v1/logout',{method:'POST'})}catch{}sessionSave(null);window.cloudReady=false;cloudProfile=null;window.cloudUserId=null;people.length=0;samplePosts.length=0;state=seed();state.notes=[];state.messages={};state.moments=[];state.ringPosts=[];state.ringRelays=[];$('#main').innerHTML='';$('#rightbar').innerHTML='';cloudAuth()}
+async function cloudLogout(){stopLive();chatDrafts={};chatAttachment=null;chatOpen=false;try{await request('/auth/v1/logout',{method:'POST'})}catch{}sessionSave(null);window.cloudReady=false;cloudProfile=null;window.cloudUserId=null;people.length=0;samplePosts.length=0;state=seed();state.notes=[];state.messages={};state.moments=[];state.ringPosts=[];state.ringRelays=[];$('#main').innerHTML='';$('#rightbar').innerHTML='';cloudAuth()}
 async function uploadFile(file,mid,kind){if(!validAttachment(file))throw Error('Choose a matching media file under 15 MB.');let mime=file.type.split(';')[0],ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm','audio/mpeg':'mp3','audio/mp4':'m4a','audio/webm':'webm','audio/ogg':'ogg','audio/wav':'wav'})[mime];if(!ext)throw Error('This format is not supported. Choose JPG, PNG, WebP, MP4, WebM, MP3, M4A, OGG or WAV.');let path=userId()+'/'+mid+'/moment.'+ext;await request('/storage/v1/object/ring-media/'+encodePath(path),{method:'POST',body:file,headers:{'Content-Type':mime,'x-upsert':'false'}});return path}
 async function removeMedia(path){if(path)await request('/storage/v1/object/ring-media',{method:'DELETE',body:{prefixes:[path]}})}
 hydrateMedia=async function(){for(const el of $$('.ring-media[data-media-id]')){let p=rootBy(el.dataset.mediaId);if(!p?.media?.path||el.dataset.loaded)continue;el.dataset.loaded='yes';try{let r=await request('/storage/v1/object/sign/ring-media/'+encodePath(p.media.path),{method:'POST',body:{expiresIn:60}});if(!el.isConnected)continue;el.innerHTML=mediaElement(p.media.kind,apiBase+'/storage/v1'+r.signedURL,p.media.name);if(el.dataset.autoplay==='1')playMomentMedia(el.querySelector('video,audio'))}catch{if(el.isConnected)el.textContent='Media unavailable. Reopen this moment to retry.'}}};
@@ -110,7 +110,7 @@ document.addEventListener('submit',e=>{
  if(which==='dropForm'){if(cameraStream||activeRecorder)throw Error('Stop or cancel capture before posting.');let mid=id(),file=recordedFile||$('#ringFile')?.files[0],audience=dbAudience[$('#visibility').value]||'private',allow=audience==='beta'&&$('#allowRelay').checked,rank=allow&&$('#rankPost').checked;let path=null;await ensurePublicConsent(audience);if(file)path=await uploadFile(file,mid,attachmentKind);try{await mutate('moments',{id:mid,mood:draft.mood,intensity:+$('#intensity').value,body:$('#dropText').value.trim(),need:$('#need').value,audience,allow_carry:allow,rank_opt_in:rank,media_path:path,media_kind:path?attachmentKind:null})}catch(err){if(path)try{await removeMedia(path)}catch{}throw err}await cloudSync();closeDialog();navigate('home');toast('A piece of your day is now on your ring.');return}
  if(which==='postPrivacyForm'){let p=rootBy(f.dataset.id),audience=dbAudience[$('#postAudience').value]||'private',allow=audience==='beta'&&$('#postAllow').checked;if(!p||p.owner!==OWNER)return;await ensurePublicConsent(audience);await mutate('moments',{audience,allow_carry:allow,rank_opt_in:allow&&$('#postRank').checked},'id=eq.'+p.id,'PATCH');await refreshCloud();returnContext(f.dataset.context);toast('Boundaries saved.');return}
  if(which==='experienceForm'){let pid=f.dataset.person,note=$('#experienceText').value.trim();if(note.length>500)throw Error('Keep this experience under 500 characters.');await realResonate(pid,'experience',note);render();personDialog(person(pid),true);toast('Your experience was shared privately.');return}
- if(which==='messageForm'){let p=visiblePeople().find(x=>x.id===selectedPerson)||visiblePeople()[0],body=$('#messageText').value.trim();if(!p||!connected(p.id))throw Error('Accept a connection first.');if(!body)return;await mutate('messages',{recipient:p.id,body});await refreshCloud();$('#messageText')?.focus();return}
+ if(which==='messageForm'){try{await sendChat(f)}catch(err){chatError(err.message||'Could not send. Try again.')}return}
  if(which==='cloudReport'){let reason=new FormData(f).get('reason');await mutate('reports',{moment_id:f.dataset.id,reason});closeDialog();toast('Report received.');return}
  })
 },true);
@@ -131,7 +131,7 @@ document.addEventListener('click',e=>{let b=e.target.closest('[data-action]');if
  if(a==='createFusion'){let pid=$('#fusionPerson')?.value,txt=$('#fusionText')?.value.trim();if(!pid||!txt)throw Error('Add a shared thought first.');if(!connected(pid))throw Error('Request or accept a connection first.');await mutate('fusion_invites',{recipient:pid,body:txt});await refreshCloud();toast('Fusion invitation sent.');return}
  if(a==='cloudFusionAccept'){await mutate('fusion_invites',{accepted:true},'id=eq.'+k,'PATCH');await refreshCloud();toast('A shared moment accepted.');return}
  if(a==='cancelFusion'){await mutate('fusion_invites',undefined,'id=eq.'+k,'DELETE');await refreshCloud();return}
- if(a==='openMessage'||a==='openFusion'){selectedPerson=k;closeDialog();navigate(a==='openMessage'?'messages':'fusion');return}
+ if(a==='openMessage'||a==='openFusion'){if(a==='openMessage'){chatOpen=true;chatAttachment=null;}selectedPerson=k;closeDialog();navigate(a==='openMessage'?'messages':'fusion');return}
  if(a==='export'||a==='deleteAll'){toast('Cloud account data is not cleared by local controls.');return}
  })
 },true);
@@ -149,21 +149,7 @@ async function startCloud(){
  try{cloudSession=JSON.parse(sessionStorage.getItem(SESSION_KEY))}catch{}await cloudBoot()
  }catch(e){cloudAuth('signin','Cannot load backend configuration. Refresh to retry.')}
 }
-async function pollCloud(){
- if(!window.cloudReady||cloudBusy||document.hidden||$('#dialog').open)return;
- const current=route;
- if(['sanctuary','fusion'].includes(current))return;
- await cloudTask(null,async()=>{
-   await cloudSync();
-   if(route!==current||$('#dialog').open)return;
-   if(current==='messages'||current==='discover'){
-     const active=document.activeElement,editing=active?.matches('input,textarea,select,button,a')||$('#messageText')?.value;
-     if(editing){syncRequestUI();return}
-   }
-   render();
- });
-}
+// Fallback and background catch-up, even when a websocket is unavailable.
+function pollCloud(){if(window.cloudReady&&!document.hidden){startLive();scheduleLive('all')}}
 setInterval(pollCloud,15000);
 window.addEventListener('focus',pollCloud);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollCloud()});
-startCloud();
