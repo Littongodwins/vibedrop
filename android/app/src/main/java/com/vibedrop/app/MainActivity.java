@@ -12,7 +12,7 @@ import android.graphics.Color;
 import java.util.ArrayList;
 
 public class MainActivity extends Activity {
-    private static final String HOST="littongodwins.github.io", START="https://"+HOST+"/vibedrop/?v=5";
+    private static final String HOST="littongodwins.github.io", START="https://"+HOST+"/vibedrop/beta/?v=6";
     private WebView web;
     private ValueCallback<Uri[]> chooser;
     private PermissionRequest pending;
