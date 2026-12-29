@@ -1,5 +1,5 @@
-const CACHE='vibedrop-connected-shell-v13';
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','./index.html','./brand-logo.webp','./brand-lockup.webp','./app.js?v=13','./cloud.js?v=13','./chat.js?v=13','./notifications.js?v=13','./chat.css?v=13','../style.css?v=5','./manifest.webmanifest','./app-icon-192.png','./app-icon-512.png'])).then(()=>self.skipWaiting())));
+const CACHE='vibedrop-connected-shell-v14';
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','./index.html','./brand-logo.webp','./brand-lockup.webp','./app.js?v=14','./cloud.js?v=14','./economy.js?v=14','./chat.js?v=14','./notifications.js?v=14','./chat.css?v=14','../style.css?v=5','./manifest.webmanifest','./app-icon-192.png','./app-icon-512.png'])).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('vibedrop-connected-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;e.respondWith(fetch(e.request).catch(()=>caches.match(e.request).then(r=>r||Response.error())))});
 

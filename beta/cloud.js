@@ -60,7 +60,7 @@ async function cloudSync(){
  state.blocked=bs.map(b=>b.blocked);state.reactions={};state.experiences={};for(let r of rx){let root=posts.find(p=>p.id===r.moment_id);if(root&&r.sender===userId()){state.reactions[root.owner]??={};if(root.id===recentPost(root.owner)?.id)state.reactions[root.owner][r.kind]=true;if(r.note){state.experiences[root.owner]??=[];state.experiences[root.owner].push({text:r.note,visibility:'Private experience'})}}}
  state.messages={};for(let x of chat.slice().reverse()){let pid=x.sender===userId()?x.recipient:x.sender;state.messages[pid]??=[];state.messages[pid].push({id:x.id,text:x.body,mine:x.sender===userId(),at:x.created_at,mediaPath:x.media_path,mediaKind:x.media_kind})}
  state.fusions=fs.map(x=>({id:x.id,person:x.sender===userId()?x.recipient:x.sender,text:x.body,at:x.created_at,accepted:x.accepted,incoming:x.recipient===userId()}));
- await syncNotifications();
+ await syncNotifications();await syncEconomy();
 }
 async function refreshCloud(){await cloudSync();render()}
 // Ask for explicit, in-context permission before making a profile discoverable.
@@ -81,7 +81,7 @@ async function ensurePublicConsent(audience){
 const originalDrop=drop;drop=function(){originalDrop();updatePublicConsent()};
 const originalPostPrivacy=postPrivacy;postPrivacy=function(...args){originalPostPrivacy(...args);updatePublicConsent()};
 async function cloudTask(el,fn){if(cloudBusy)return;cloudBusy=true;if(el)el.disabled=true;try{await fn()}catch(e){const form=$('#dropForm')||$('#postPrivacyForm');if(form&&$('#dialog').open){form.querySelector('.media-upload-status')?.remove();let msg=form.querySelector('.cloud-form-error');if(!msg){msg=document.createElement('p');msg.className='support-banner cloud-form-error';msg.setAttribute('role','alert');form.append(msg)}msg.textContent=e.message||'Could not connect. Try again.';msg.scrollIntoView({block:'nearest'})}else toast(e.message||'Could not connect. Try again.')}finally{cloudBusy=false;if(el)el.disabled=false}}
-async function cloudLogout(){stopLive();await disablePhonePush(true);resetNotifications();chatDrafts={};chatAttachment=null;chatOpen=false;try{await request('/auth/v1/logout',{method:'POST'})}catch{}sessionSave(null);window.cloudReady=false;cloudProfile=null;cloudViews=[];viewPending.clear();window.cloudUserId=null;people.length=0;samplePosts.length=0;state=seed();state.notes=[];state.messages={};state.moments=[];state.ringPosts=[];state.ringRelays=[];$('#main').innerHTML='';$('#rightbar').innerHTML='';cloudAuth()}
+async function cloudLogout(){stopLive();await disablePhonePush(true);resetNotifications();resetEconomy();chatDrafts={};chatAttachment=null;chatOpen=false;try{await request('/auth/v1/logout',{method:'POST'})}catch{}sessionSave(null);window.cloudReady=false;cloudProfile=null;cloudViews=[];viewPending.clear();window.cloudUserId=null;people.length=0;samplePosts.length=0;state=seed();state.notes=[];state.messages={};state.moments=[];state.ringPosts=[];state.ringRelays=[];$('#main').innerHTML='';$('#rightbar').innerHTML='';cloudAuth()}
 const MEDIA_LIMIT=15*1024*1024,MEDIA_CHUNK=6*1024*1024;
 const mediaFormats={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm','audio/mpeg':'mp3','audio/mp4':'m4a','audio/webm':'webm','audio/ogg':'ogg','audio/wav':'wav','audio/aac':'aac'};
 const mediaAliases={'audio/mp3':'audio/mpeg','audio/x-m4a':'audio/mp4','audio/m4a':'audio/mp4','audio/x-wav':'audio/wav','audio/wave':'audio/wav','audio/x-aac':'audio/aac','image/jpg':'image/jpeg','application/ogg':'audio/ogg'};
