@@ -61,4 +61,5 @@ window.addEventListener('pagehide',stopLive);
 
 const baseRender=render;render=function(){baseRender();if(route==='messages'){updateChatAttachment();updateLiveLabels()}};
 function finishSplash(){const splash=document.getElementById('startupSplash');if(!splash)return;splash.remove();}
-setTimeout(startCloud,matchMedia('(prefers-reduced-motion: reduce)').matches?0:650);
+setTimeout(startCloud,matchMedia('(prefers-reduced-motion: reduce)').matches?0:500);
+

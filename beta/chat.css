@@ -50,3 +50,48 @@
 .moment-view-row .avatar{width:34px;height:34px;flex:none}
 
 .notify-bell{position:relative;flex:none}#notifyBadge{position:absolute;top:-3px;right:-3px;min-width:17px;height:17px;padding:0 4px;border-radius:10px;background:#c0a3ff;color:#1c1531;font-size:10px;line-height:17px;font-weight:700}#notifyBadge[hidden]{display:none}.notification-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}.notification-head strong,.notification-head small{display:block}.notification-head small,.push-settings small{color:#b5accb;font-size:12px}.push-settings{border:1px solid #3c3454;border-radius:16px;padding:14px;margin-bottom:14px;background:#1b1828}.push-settings p{font-size:13px;margin:0 0 10px}.push-settings button{margin:0 7px 8px 0}.push-settings>small{display:block}.push-status:empty{display:none}.notification-row{border:0;border-bottom:1px solid #302a42;background:transparent;display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:15px 9px;color:#eae3f5;border-radius:10px;min-height:66px}.notification-row.unread{background:#272137}.notification-row:focus-visible{outline:2px solid #b8a2f5;outline-offset:2px}.notification-symbol{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:#37304d;color:#ded0ff;font-size:22px}.notification-content{flex:1;min-width:0;font-size:14px;overflow-wrap:anywhere}.notification-content small{display:block;color:#a79ebd;margin-top:5px;font-size:11px}.notification-dot{width:8px;height:8px;border-radius:50%;background:#c5a8ff;flex:none}@media(max-width:480px){.top-actions{gap:6px}.notification-head .button{font-size:12px;padding:9px 10px}.push-settings .button{font-size:12px}.notification-row{padding:12px 7px}}
+
+/* Single original brand; no legacy gradient-ring logo. */
+#startupSplash{background:#0b0b0b}
+#startupSplash img{width:min(70vw,252px);height:auto;animation:brand-arrive .5s ease-out both}
+#startupSplash p{margin:4px 0 28px;letter-spacing:.05em;color:#d6d3db;animation:none}
+@keyframes brand-arrive{from{transform:scale(.95);opacity:.85}to{transform:scale(1);opacity:1}}
+.brand .brandmark{background:#0b0b0b url('./app-icon-192.png') center/145% auto no-repeat;box-shadow:none}
+@media(prefers-reduced-motion:reduce){#startupSplash img{animation:none}}
+/* Calm home: the ring is the focus; history lives behind it. */
+.home-ring .ring-copy{margin:8px auto 12px}
+.home-ring .ring-copy p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.home-ring .ring-legend{margin-bottom:5px}
+.home-resonance{display:flex;justify-content:center;align-items:center;gap:12px;margin:7px auto 12px;font-size:12px;color:#b9d9d0}
+.home-resonance span{display:flex;align-items:center;gap:5px}
+.home-resonance i{width:7px;height:7px;border-radius:50%;background:#a8e8d3;box-shadow:0 0 10px #a8e8d380}
+.home-resonance strong{font-size:14px;color:#c3f5e7;font-variant-numeric:tabular-nums}
+.home-ring .hero-actions{margin-top:10px}
+.today-orbit{margin-top:16px;padding:18px;border-color:#38314b;background:radial-gradient(ellipse at 8% 0%,#30233e 0%,transparent 64%),#171622}
+.orbit-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:15px}
+.orbit-heading h2{font-size:1.12rem;letter-spacing:-.025em;margin:0}
+.orbit-heading p{color:#b3aac7;font-size:12px;margin:5px 0 0}
+.orbit-link{display:inline-flex;gap:6px;align-items:center;color:#d8c9fb;font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap;border:0;background:transparent;padding:8px 0;min-height:36px}
+.orbit-link svg{width:16px;height:16px;flex:none}
+.orbit-link:focus-visible,.orbit-person:focus-visible{outline:2px solid #d9c3ff;outline-offset:3px;border-radius:10px}
+.orbit-people{display:flex;gap:16px;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x proximity;padding:5px 2px 12px;scrollbar-width:thin}
+.orbit-person{border:0;background:transparent;color:#eee8f8;display:flex;flex-direction:column;align-items:center;gap:4px;width:76px;min-width:76px;cursor:pointer;scroll-snap-align:start;padding:0}
+.orbit-avatar{position:relative;width:54px;height:54px;border-radius:50%;background:conic-gradient(from 20deg,var(--orbit-color),#322c44,var(--orbit-color));padding:2px;box-shadow:0 0 14px color-mix(in srgb,var(--orbit-color) 22%,transparent);display:grid;place-items:center;margin-bottom:6px}
+.orbit-avatar>span{background:#222031;display:grid;place-items:center;width:100%;height:100%;border-radius:50%;font-size:20px;font-weight:600}
+.orbit-avatar i{position:absolute;right:-2px;bottom:-1px;width:21px;height:21px;background:#241e33;border:1px solid var(--orbit-color);border-radius:50%;font-size:12px;display:grid;place-items:center;font-style:normal}
+.orbit-person strong,.orbit-person small{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.orbit-person strong{font-size:12px;font-weight:600}
+.orbit-person small{font-size:10px;color:#b8accd}
+.orbit-empty{display:flex;align-items:center;gap:12px;padding:11px 0 16px}
+.orbit-empty-icon{width:45px;height:45px;border-radius:50%;display:grid;place-items:center;background:#2d273c;border:1px solid #625175;color:#ddcafa;flex:none}
+.orbit-empty>div{flex:1;min-width:0}
+.orbit-empty strong{font-size:13px}
+.orbit-empty p{font-size:12px;color:#b5aac6;margin:4px 0}
+.orbit-bottom{border-top:1px solid #383046;padding-top:8px;display:flex;gap:12px;justify-content:space-between}
+@media(max-width:480px){.today-orbit{padding:15px}.orbit-people{gap:12px}.orbit-person{width:70px;min-width:70px}.orbit-heading p{font-size:11px}.orbit-heading h2{font-size:1.05rem}.home-ring .hero-actions{flex-direction:row}.home-ring .hero-actions .button{font-size:12px;padding:11px 7px}.home-ring .hero-actions svg{width:17px;height:17px}.home-ring .ring-copy{margin-top:4px}}
+
+.auth-logo img{width:138px;height:auto;border-radius:12px;object-fit:contain}
+.home-resonance{flex-wrap:wrap;gap:6px 14px;font-size:11px;margin:7px auto 5px;color:#d6cae8}
+.home-resonance .home-personal-dot{background:var(--mood,#bfa7fa);box-shadow:0 0 8px var(--mood,#bfa7fa)}
+.home-resonance span:last-child{color:#b9d9d0}
+.home-ring .ring-tap-hint{margin:0 auto 8px;text-align:center;font-size:11px}
